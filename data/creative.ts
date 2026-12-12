@@ -240,7 +240,7 @@ export const creativeCategories: CreativeCategory[] = [
     title: "Certificates",
 
     description:
-      "Courses, workshops, certifications, competitions, and learning achievements that document my continuous growth in AI, design, and technology.",
+      "Courses, workshops, certifications, competitions, and learning achievements that document my continuous growth in AI, design, technology, and other fields of personal and intellectual interest.",
 
     bg: "yellow",
 
