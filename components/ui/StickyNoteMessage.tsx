@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -6,37 +7,62 @@ interface Props {
   onSuccess: () => void;
 }
 
+// Replace this with your NEW Web3Forms Access Key
+const WEB3FORMS_ACCESS_KEY = "33b31067-525e-44cd-bd28-5453f227dc69";
+
 export default function StickyMessage({ onSuccess }: Props) {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  async function submit() {
-    if (!message.trim()) return;
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    if (!message.trim() || loading) return;
 
     setLoading(true);
+    setError("");
 
     try {
-      const response = await fetch("/api/feedback", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          message,
-        }),
-      });
+      const response = await fetch(
+        "https://api.web3forms.com/submit",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            access_key: WEB3FORMS_ACCESS_KEY,
+            subject: "New Anonymous Portfolio Feedback",
+            from_name: "Portfolio Visitor",
+            message: message.trim(),
+            botcheck: "",
+          }),
+        }
+      );
 
-      if (response.ok) {
-        setMessage("");
-        onSuccess();
-      } else {
-        alert("Couldn't send feedback.");
+      const result = await response.json();
+
+      if (!response.ok || !result.success) {
+        throw new Error(
+          result.message || "Couldn't send feedback."
+        );
       }
-    } catch {
-      alert("Something went wrong.");
-    }
 
-    setLoading(false);
+      setMessage("");
+      onSuccess();
+
+    } catch (err) {
+      console.error("Feedback submission error:", err);
+
+      setError(
+        "Couldn't send your note. Please try again later."
+      );
+
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -48,32 +74,45 @@ export default function StickyMessage({ onSuccess }: Props) {
 
       <p className="mt-3 text-sm leading-6 text-gray-700">
         Thank you for visiting my portfolio.
-
         <br /><br />
-
         I'd love to know what you think.
-
       </p>
 
-      <label className="mt-6 text-sm font-medium text-gray-700">
-        Leave a little note...
-      </label>
+      <form onSubmit={submit} className="flex flex-1 flex-col">
 
-      <textarea
-        value={message}
-        onChange={(e) => setMessage(e.target.value)}
-        placeholder="Write anything you'd like..."
-        className="mt-3 h-40 w-full resize-none rounded-xl border border-gray-300 bg-white/60 p-4 text-sm outline-none focus:border-sky-400"
-      />
+        <label className="mt-6 text-sm font-medium text-gray-700">
+          Leave a little note...
+        </label>
 
-      <button
-        disabled={loading}
-        onClick={submit}
-        className="mt-6 rounded-full bg-sky-500 py-3 text-white transition hover:bg-sky-600 disabled:opacity-50"
-      >
-        {loading ? "Sending..." : "Leave Anonymous Feedback"}
-      </button>
+        <textarea
+          name="message"
+          value={message}
+          onChange={(e) => {
+            setMessage(e.target.value);
+            setError("");
+          }}
+          placeholder="Write anything you'd like..."
+          required
+          maxLength={2000}
+          disabled={loading}
+          className="mt-3 h-40 w-full resize-none rounded-xl border border-gray-300 bg-white/60 p-4 text-sm outline-none focus:border-sky-400 disabled:opacity-60"
+        />
 
+        {error && (
+          <p className="mt-2 text-xs text-red-600">
+            {error}
+          </p>
+        )}
+
+        <button
+          type="submit"
+          disabled={loading || !message.trim()}
+          className="mt-6 rounded-full bg-sky-500 py-3 text-white transition hover:bg-sky-600 disabled:opacity-50"
+        >
+          {loading ? "Sending..." : "Leave Anonymous Feedback"}
+        </button>
+
+      </form>
     </div>
   );
 }
